@@ -1,0 +1,39 @@
+# Met le site en ligne a chaque modification, et relance le bot d'actualites toutes les 30 minutes.
+name: Publier le site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Bot d'actualites et fabrication du site
+        shell: powershell
+        env:
+          SITE: ${{ steps.pages.outputs.base_url }}
+        run: ./exporter.ps1 -Sortie "$env:GITHUB_WORKSPACE\en-ligne" -SiteActuel $env:SITE
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: en-ligne
+      - id: deploy
+        uses: actions/deploy-pages@v4
